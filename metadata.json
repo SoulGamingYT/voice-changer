@@ -1,0 +1,6 @@
+{
+  "name": "VoxMod",
+  "description": "Record or import audio, transform your voice with real-time pitch, robot, echo, reverb, and studio effects, and save or share your clips.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

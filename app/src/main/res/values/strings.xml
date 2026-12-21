@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VoxMod</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_effects">Effects</string>
+    <string name="nav_library">Library</string>
+
+    <!-- Studio -->
+    <string name="studio_tagline">REAL-TIME VOICE DSP</string>
+    <string name="studio_ready">Ready to record</string>
+    <string name="studio_recording">Recording live…</string>
+    <string name="studio_processing">Morphing voice…</string>
+    <string name="studio_preview_ready">Ready to audition</string>
+    <string name="studio_importing">Decoding audio…</string>
+    <string name="studio_tap_to_record">Tap to record</string>
+    <string name="studio_tap_to_stop">Tap to stop</string>
+    <string name="studio_import_audio">Import</string>
+    <string name="studio_clear_take">Discard</string>
+    <string name="studio_save_clip">Save</string>
+    <string name="studio_share_clip">Share</string>
+    <string name="studio_export_clip">Export</string>
+    <string name="studio_original">Original</string>
+    <string name="studio_morphed">Morphed</string>
+    <string name="studio_active_preset">ACTIVE EFFECT</string>
+    <string name="studio_quick_presets">VOICE PRESETS</string>
+    <string name="studio_tune">Tune</string>
+    <string name="studio_loop">Loop</string>
+
+    <!-- Permissions -->
+    <string name="mic_permission_title">Microphone access needed</string>
+    <string name="mic_permission_body">VoxMod needs your microphone to record audio and transform your voice locally on your device.</string>
+    <string name="mic_permission_allow">Allow Mic</string>
+    <string name="mic_permission_settings">Open Settings</string>
+    <string name="mic_permission_denied">Microphone permission is required to record. You can still import an audio file.</string>
+
+    <!-- Effects -->
+    <string name="effects_title">Voice Effects</string>
+    <string name="effects_subtitle">Pick a preset or sculpt the DSP chain</string>
+    <string name="effects_fine_tune">FINE-TUNE CONSOLE</string>
+    <string name="effects_reset">Reset</string>
+    <string name="effects_audition">Audition</string>
+    <string name="effects_stop">Stop</string>
+    <string name="effects_no_clip_hint">Record or import a clip in Studio to audition tweaks</string>
+    <string name="param_pitch">Pitch</string>
+    <string name="param_speed">Speed</string>
+    <string name="param_echo">Echo Mix</string>
+    <string name="param_echo_delay">Echo Time</string>
+    <string name="param_reverb">Reverb</string>
+    <string name="param_robot">Robot Mod</string>
+    <string name="param_distortion">Drive</string>
+    <string name="param_bitcrush">Lo-Fi Crush</string>
+    <string name="param_tone">Radio Filter</string>
+    <string name="param_reverse">Reverse Playback</string>
+
+    <!-- Library -->
+    <string name="library_title">Saved Clips</string>
+    <string name="library_search_hint">Search clips or effects…</string>
+    <string name="library_empty_title">No voice clips yet</string>
+    <string name="library_empty_body">Record your voice or import an audio file in Studio, apply an effect, and tap Save to keep it here.</string>
+    <string name="library_empty_cta">Open Studio</string>
+    <string name="library_all">All</string>
+    <string name="library_clip_count_one">%1$d clip</string>
+    <string name="library_clip_count_many">%1$d clips</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="save_dialog_title">Save Voice Clip</string>
+    <string name="save_dialog_label">Clip name</string>
+    <string name="rename_dialog_title">Rename Clip</string>
+    <string name="delete_dialog_title">Delete clip?</string>
+    <string name="delete_dialog_body">This permanently removes \"%1$s\" and its audio files from this device.</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_remix">Remix</string>
+    <string name="action_share">Share</string>
+    <string name="action_export">Export WAV</string>
+    <string name="share_chooser_title">Share voice clip</string>
+
+    <!-- Messages -->
+    <string name="msg_clip_saved">Saved \"%1$s\" to Library</string>
+    <string name="msg_clip_deleted">Clip deleted</string>
+    <string name="msg_clip_exported">Exported WAV file</string>
+    <string name="msg_clip_loaded_remix">Loaded \"%1$s\" in Studio</string>
+    <string name="msg_import_failed">Could not decode that audio file</string>
+    <string name="msg_record_failed">Could not start microphone recording</string>
+    <string name="msg_export_failed">Failed to export audio file</string>
+    <string name="msg_share_failed">Could not share audio file</string>
+    <string name="msg_recording_too_short">Recording was too short — hold or speak a bit longer</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_record_button">Record voice</string>
+    <string name="cd_stop_recording">Stop recording</string>
+    <string name="cd_play_pause">Play or pause</string>
+    <string name="cd_waveform">Audio waveform</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_import_audio">Import audio file</string>
+    <string name="cd_discard_take">Discard current take</string>
+    <string name="cd_empty_library">Empty studio illustration</string>
+    <string name="cd_preset_icon">Voice effect icon</string>
+</resources>

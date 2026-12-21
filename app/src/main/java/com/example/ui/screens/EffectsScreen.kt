@@ -272,6 +272,20 @@ fun EffectsScreen(
                         )
 
                         DspParameterSlider(
+                            label = stringResource(R.string.param_formant),
+                            valueText = when {
+                                params.formantShift > 0.05f -> "+${(params.formantShift * 100).roundToInt()}% Bright"
+                                params.formantShift < -0.05f -> "${(params.formantShift * 100).roundToInt()}% Deep"
+                                else -> "Neutral"
+                            },
+                            value = params.formantShift,
+                            valueRange = -1f..1f,
+                            accentColor = accent,
+                            onValueChange = { onUpdateParams(params.copy(formantShift = it)) },
+                            modifier = Modifier.testTag("slider_formant")
+                        )
+
+                        DspParameterSlider(
                             label = stringResource(R.string.param_speed),
                             valueText = String.format(Locale.US, "%.2f×", params.speedFactor),
                             value = params.speedFactor,

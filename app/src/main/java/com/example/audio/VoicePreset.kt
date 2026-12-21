@@ -4,11 +4,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CellTower
 import androidx.compose.material.icons.rounded.Church
+import androidx.compose.material.icons.rounded.Face3
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.SpatialAudioOff
@@ -37,6 +41,7 @@ data class VoiceEffectParams(
     val robotMix: Float = 0f,           // 0f .. 1f
     val distortionDrive: Float = 0f,    // 0f .. 1f
     val bitcrushAmount: Float = 0f,     // 0f .. 1f
+    val formantShift: Float = 0f,       // -1f (deeper) .. +1f (brighter/feminine)
     val toneFilter: ToneFilterMode = ToneFilterMode.NONE,
     val reverse: Boolean = false
 ) {
@@ -53,6 +58,7 @@ data class VoiceEffectParams(
         obj.put("robotMix", robotMix.toDouble())
         obj.put("drive", distortionDrive.toDouble())
         obj.put("bitcrush", bitcrushAmount.toDouble())
+        obj.put("formant", formantShift.toDouble())
         obj.put("tone", toneFilter.name)
         obj.put("reverse", reverse)
         return obj.toString()
@@ -66,6 +72,7 @@ data class VoiceEffectParams(
             robotMix == 0f &&
             distortionDrive == 0f &&
             bitcrushAmount == 0f &&
+            formantShift == 0f &&
             toneFilter == ToneFilterMode.NONE &&
             !reverse
 
@@ -87,6 +94,7 @@ data class VoiceEffectParams(
                     robotMix = obj.optDouble("robotMix", 0.0).toFloat(),
                     distortionDrive = obj.optDouble("drive", 0.0).toFloat(),
                     bitcrushAmount = obj.optDouble("bitcrush", 0.0).toFloat(),
+                    formantShift = obj.optDouble("formant", 0.0).toFloat(),
                     toneFilter = tone,
                     reverse = obj.optBoolean("reverse", false)
                 )
@@ -97,6 +105,7 @@ data class VoiceEffectParams(
 
 enum class PresetCategory(val label: String) {
     ALL("All"),
+    FEMALE("Female"),
     CHARACTER("Character"),
     SCI_FI("Sci-Fi"),
     SPACE("Space"),
@@ -128,6 +137,72 @@ object VoicePresets {
 
     val all: List<VoicePreset> = listOf(
         Normal,
+        VoicePreset(
+            id = "female_natural",
+            name = "Woman",
+            subtitle = "Natural warm female",
+            category = PresetCategory.FEMALE,
+            icon = Icons.Rounded.RecordVoiceOver,
+            accentHex = 0xFFF472B6,
+            params = VoiceEffectParams(
+                pitchSemitones = 4.8f,
+                speedFactor = 1.0f,
+                formantShift = 0.68f,
+                reverbMix = 0.08f,
+                reverbRoomSize = 0.32f
+            )
+        ),
+        VoicePreset(
+            id = "female_soft",
+            name = "Soft Girl",
+            subtitle = "Airy youthful tone",
+            category = PresetCategory.FEMALE,
+            icon = Icons.Rounded.Face3,
+            accentHex = 0xFFFB7185,
+            params = VoiceEffectParams(
+                pitchSemitones = 6.5f,
+                speedFactor = 1.02f,
+                formantShift = 0.88f,
+                toneFilter = ToneFilterMode.BRIGHT,
+                reverbMix = 0.14f,
+                reverbRoomSize = 0.38f
+            )
+        ),
+        VoicePreset(
+            id = "female_soprano",
+            name = "Soprano",
+            subtitle = "Bright singing shimmer",
+            category = PresetCategory.FEMALE,
+            icon = Icons.Rounded.MusicNote,
+            accentHex = 0xFFC084FC,
+            params = VoiceEffectParams(
+                pitchSemitones = 7.4f,
+                speedFactor = 1.0f,
+                formantShift = 0.78f,
+                toneFilter = ToneFilterMode.BRIGHT,
+                reverbMix = 0.30f,
+                reverbRoomSize = 0.62f,
+                echoMix = 0.10f,
+                echoDelayMs = 180f,
+                echoFeedback = 0.28f
+            )
+        ),
+        VoicePreset(
+            id = "female_alto",
+            name = "Alto Host",
+            subtitle = "Warm smooth female",
+            category = PresetCategory.FEMALE,
+            icon = Icons.Rounded.Mic,
+            accentHex = 0xFFFB923C,
+            params = VoiceEffectParams(
+                pitchSemitones = 3.2f,
+                speedFactor = 0.99f,
+                formantShift = 0.48f,
+                distortionDrive = 0.06f,
+                reverbMix = 0.10f,
+                reverbRoomSize = 0.30f
+            )
+        ),
         VoicePreset(
             id = "robot",
             name = "Robot",

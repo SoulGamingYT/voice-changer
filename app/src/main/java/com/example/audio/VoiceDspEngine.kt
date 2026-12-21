@@ -45,6 +45,12 @@ object VoiceDspEngine {
             data = applyPitchShift(data, sr, pitchRatio)
         }
 
+        // 3b. Vocal-tract formant shaping (positive = brighter feminine resonance, negative = deeper chest)
+        val formant = params.formantShift.coerceIn(-1f, 1f)
+        if (abs(formant) > 0.02f) {
+            applyFormantShift(data, sr, formant)
+        }
+
         // 4. Ring modulation (Robot / Alien metallic carrier)
         if (params.robotFreqHz > 0.5f && params.robotMix > 0.01f) {
             applyRingModulator(data, sr, params.robotFreqHz.coerceIn(1f, 200f), params.robotMix.coerceIn(0f, 1f))
@@ -192,6 +198,25 @@ object VoiceDspEngine {
         for (i in data.indices) {
             val shaped = tanh((data[i] * gain).toDouble()).toFloat() / norm
             data[i] = data[i] * dry + shaped * wet
+        }
+    }
+
+    private fun applyFormantShift(data: FloatArray, sampleRate: Int, shift: Float) {
+        if (shift > 0f) {
+            // Trim lower chest boominess so pitched-up voice sounds naturally feminine instead of heavy
+            val hpCutoff = 110f + shift * 145f
+            biquadHighPass(data, sampleRate, hpCutoff, 0.707f)
+            // Softly attenuate 220 Hz chest resonance
+            biquadPeak(data, sampleRate, 220f, 1.0f, -4.5f * shift)
+            // Lift F2/F3 vocal tract presence region (2.3–3.2 kHz) and silky air band (~5.4 kHz)
+            biquadPeak(data, sampleRate, 2450f + shift * 550f, 1.15f, 5.2f * shift)
+            biquadPeak(data, sampleRate, 5200f, 0.85f, 3.6f * shift)
+        } else {
+            val depth = -shift
+            // Boost warm chest resonance and soften sibilance for deeper masculine character
+            biquadPeak(data, sampleRate, 170f, 0.9f, 5.8f * depth)
+            biquadPeak(data, sampleRate, 2900f, 1.0f, -4.2f * depth)
+            biquadLowPass(data, sampleRate, 5800f - depth * 2200f, 0.707f)
         }
     }
 

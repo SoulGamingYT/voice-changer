@@ -2,8 +2,45 @@
 <resources>
     <string name="app_name">VoxMod</string>
     <string name="nav_studio">Studio</string>
+    <string name="nav_live">Live</string>
     <string name="nav_effects">Effects</string>
     <string name="nav_library">Library</string>
+
+    <!-- Live / In-Game / Overlay / Call Assist -->
+    <string name="live_title">Live Engine</string>
+    <string name="live_subtitle">Low-latency voice morphing for games &amp; calls</string>
+    <string name="live_mode_game">In-Game</string>
+    <string name="live_mode_call">Call Assist</string>
+    <string name="live_start">Start Live Mic</string>
+    <string name="live_stop">Stop Live Mic</string>
+    <string name="live_status_active">LIVE STREAMING</string>
+    <string name="live_status_idle">STANDBY</string>
+    <string name="live_overlay_title">Floating Game Overlay</string>
+    <string name="live_overlay_desc">Keep a draggable voice switcher bubble over games and apps.</string>
+    <string name="live_overlay_launch">Launch Overlay</string>
+    <string name="live_overlay_close">Close Overlay</string>
+    <string name="live_overlay_permission">Grant Overlay Permission</string>
+    <string name="live_noise_gate">Noise Gate</string>
+    <string name="live_noise_gate_desc">Mute fan &amp; keyboard noise between words</string>
+    <string name="live_echo_guard">Echo Guard</string>
+    <string name="live_echo_guard_desc">Use hardware AEC &amp; feedback protection</string>
+    <string name="live_headset_tip">Use wired or Bluetooth headphones to prevent speaker feedback during live monitoring.</string>
+    <string name="live_call_notice_title">How Call Assist works on Android</string>
+    <string name="live_call_notice_body">Android prevents third-party apps from replacing the mic inside cellular or VoIP calls directly. Call Assist optimizes echo cancellation and lets you play morphed voice live or trigger saved clips over speakerphone.</string>
+    <string name="live_soundboard_title">QUICK SOUNDBOARD</string>
+    <string name="live_soundboard_empty">Save clips in Studio to trigger them instantly during games or calls.</string>
+    <string name="live_latency_label">LATENCY</string>
+    <string name="live_engine_label">ENGINE</string>
+    <string name="live_engine_value">ZERO-ALLOC</string>
+    <string name="live_notif_channel_name">VoxMod Live Overlay</string>
+    <string name="live_notif_title">VoxMod Live Active</string>
+    <string name="live_notif_text">Preset: %1$s — tap to manage</string>
+    <string name="live_notif_stop">Stop</string>
+    <string name="live_notif_toggle">Toggle Mic</string>
+    <string name="msg_live_failed">Could not start low-latency audio stream</string>
+    <string name="msg_overlay_permission_needed">Allow \"Display over other apps\" to show the floating bubble</string>
+    <string name="msg_overlay_started">Floating overlay active — switch to your game anytime</string>
+    <string name="msg_overlay_stopped">Floating overlay closed</string>
 
     <!-- Studio -->
     <string name="studio_tagline">REAL-TIME VOICE DSP</string>
@@ -42,6 +79,7 @@
     <string name="effects_stop">Stop</string>
     <string name="effects_no_clip_hint">Record or import a clip in Studio to audition tweaks</string>
     <string name="param_pitch">Pitch</string>
+    <string name="param_formant">Vocal Formant</string>
     <string name="param_speed">Speed</string>
     <string name="param_echo">Echo Mix</string>
     <string name="param_echo_delay">Echo Time</string>

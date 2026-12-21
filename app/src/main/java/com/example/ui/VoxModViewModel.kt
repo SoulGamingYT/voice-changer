@@ -20,6 +20,7 @@ import com.example.audio.WavCodec
 import com.example.data.AppDatabase
 import com.example.data.VoiceClipEntity
 import com.example.data.VoiceClipRepository
+import com.example.live.LiveSessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,6 +38,7 @@ import kotlinx.coroutines.withContext
 
 enum class VoxDestination {
     STUDIO,
+    LIVE,
     EFFECTS,
     LIBRARY
 }
@@ -139,6 +141,7 @@ class VoxModViewModel(application: Application) : AndroidViewModel(application) 
                 previewTrack = PreviewTrack.MORPHED
             )
         }
+        LiveSessionManager.selectPreset(preset, preset.params)
         if (originalBuffer != null) {
             reprocessCurrentTake(playAfter = autoAudition || (player.state.value.isPlaying && player.state.value.activeTag == STUDIO_PLAYBACK_TAG))
         } else if (currentState.destination == VoxDestination.EFFECTS && autoAudition) {
@@ -156,6 +159,7 @@ class VoxModViewModel(application: Application) : AndroidViewModel(application) 
                 previewTrack = PreviewTrack.MORPHED
             )
         }
+        LiveSessionManager.syncParams(newParams)
         if (originalBuffer != null) {
             reprocessDebounced()
         }
@@ -169,6 +173,7 @@ class VoxModViewModel(application: Application) : AndroidViewModel(application) 
                 isCustomized = false
             )
         }
+        LiveSessionManager.syncParams(preset.params)
         if (originalBuffer != null) {
             reprocessCurrentTake(playAfter = false)
         }
@@ -183,6 +188,9 @@ class VoxModViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun startRecording() {
+        if (LiveSessionManager.state.value.isLiveRunning) {
+            LiveSessionManager.stopLive()
+        }
         player.stop()
         processJob?.cancel()
         recordJob?.cancel()

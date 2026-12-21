@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -30,9 +31,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -52,10 +55,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,17 +71,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.live.LiveSessionManager
+import com.example.live.VoiceOverlayService
 import com.example.ui.VoxDestination
 import com.example.ui.VoxEvent
 import com.example.ui.VoxModViewModel
 import com.example.ui.screens.EffectsScreen
 import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.LiveScreen
 import com.example.ui.screens.StudioScreen
 import com.example.ui.theme.InkOnAccent
 import com.example.ui.theme.SignalCoral
 import com.example.ui.theme.VoxModTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -110,6 +122,13 @@ private val navItems = listOf(
         testTag = "nav_studio"
     ),
     NavItem(
+        destination = VoxDestination.LIVE,
+        labelRes = R.string.nav_live,
+        selectedIcon = Icons.Rounded.Podcasts,
+        unselectedIcon = Icons.Outlined.Podcasts,
+        testTag = "nav_live"
+    ),
+    NavItem(
         destination = VoxDestination.EFFECTS,
         labelRes = R.string.nav_effects,
         selectedIcon = Icons.Rounded.Tune,
@@ -133,8 +152,11 @@ fun VoxModApp(viewModel: VoxModViewModel = viewModel()) {
     val playback by viewModel.playbackState.collectAsStateWithLifecycle()
     val allClips by viewModel.allClips.collectAsStateWithLifecycle()
     val filteredClips by viewModel.filteredClips.collectAsStateWithLifecycle()
+    val liveState by LiveSessionManager.state.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     var hasMicPermission by remember {
         mutableStateOf(
@@ -142,7 +164,42 @@ fun VoxModApp(viewModel: VoxModViewModel = viewModel()) {
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var hasOverlayPermission by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+        )
+    }
+    var pendingLiveStartAfterPerm by remember { mutableStateOf(false) }
+    var pendingOverlayAfterPerm by remember { mutableStateOf(false) }
     var permissionRequestedOnce by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasMicPermission = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+                hasOverlayPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                    Settings.canDrawOverlays(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        // Proceed regardless; notification is still attached as foreground service
+        if (pendingOverlayAfterPerm) {
+            pendingOverlayAfterPerm = false
+            VoiceOverlayService.startOverlay(context)
+        } else if (pendingLiveStartAfterPerm) {
+            pendingLiveStartAfterPerm = false
+            VoiceOverlayService.startLiveService(context)
+        }
+    }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -150,7 +207,51 @@ fun VoxModApp(viewModel: VoxModViewModel = viewModel()) {
         hasMicPermission = granted
         permissionRequestedOnce = true
         if (granted) {
-            viewModel.toggleRecording()
+            when {
+                pendingOverlayAfterPerm -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        pendingOverlayAfterPerm = false
+                        VoiceOverlayService.startOverlay(context)
+                    }
+                }
+                pendingLiveStartAfterPerm -> {
+                    pendingLiveStartAfterPerm = false
+                    VoiceOverlayService.startLiveService(context)
+                }
+                else -> viewModel.toggleRecording()
+            }
+        } else {
+            pendingLiveStartAfterPerm = false
+            pendingOverlayAfterPerm = false
+        }
+    }
+
+    val overlayPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        hasOverlayPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            Settings.canDrawOverlays(context)
+        if (hasOverlayPermission) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                VoiceOverlayService.startOverlay(context)
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(context.getString(R.string.msg_overlay_started))
+                }
+            } else {
+                pendingOverlayAfterPerm = true
+                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+    }
+
+    LaunchedEffect(liveState.lastError) {
+        if (liveState.lastError) {
+            snackbarHostState.showSnackbar(context.getString(R.string.msg_live_failed))
+            LiveSessionManager.clearError()
         }
     }
 
@@ -346,6 +447,81 @@ fun VoxModApp(viewModel: VoxModViewModel = viewModel()) {
                                     onShareClick = viewModel::shareCurrentTake,
                                     onExportClick = viewModel::requestExportCurrentTake,
                                     onDiscardClick = viewModel::discardTake
+                                )
+                            }
+
+                            VoxDestination.LIVE -> {
+                                LiveScreen(
+                                    liveState = liveState,
+                                    savedClips = allClips,
+                                    playback = playback,
+                                    hasOverlayPermission = hasOverlayPermission,
+                                    onSelectMode = LiveSessionManager::setMode,
+                                    onToggleLive = {
+                                        if (liveState.isLiveRunning) {
+                                            LiveSessionManager.stopLive()
+                                            if (!liveState.isOverlayShowing) {
+                                                VoiceOverlayService.stopAll(context)
+                                            }
+                                        } else {
+                                            val granted = ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.RECORD_AUDIO
+                                            ) == PackageManager.PERMISSION_GRANTED
+                                            if (granted) {
+                                                VoiceOverlayService.startLiveService(context)
+                                            } else {
+                                                pendingLiveStartAfterPerm = true
+                                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                            }
+                                        }
+                                    },
+                                    onToggleOverlay = {
+                                        if (liveState.isOverlayShowing) {
+                                            VoiceOverlayService.stopAll(context)
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(R.string.msg_overlay_stopped)
+                                                )
+                                            }
+                                        } else {
+                                            val granted = ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.RECORD_AUDIO
+                                            ) == PackageManager.PERMISSION_GRANTED
+                                            if (!granted) {
+                                                pendingOverlayAfterPerm = true
+                                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                            ) {
+                                                pendingOverlayAfterPerm = true
+                                                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            } else {
+                                                VoiceOverlayService.startOverlay(context)
+                                                coroutineScope.launch {
+                                                    snackbarHostState.showSnackbar(
+                                                        context.getString(R.string.msg_overlay_started)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onRequestOverlayPermission = {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                            val intent = Intent(
+                                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                Uri.parse("package:${context.packageName}")
+                                            )
+                                            overlayPermissionLauncher.launch(intent)
+                                        }
+                                    },
+                                    onSelectPreset = { preset ->
+                                        viewModel.selectPreset(preset, autoAudition = false)
+                                    },
+                                    onNoiseGateChange = LiveSessionManager::setNoiseGate,
+                                    onEchoGuardChange = LiveSessionManager::setEchoGuard,
+                                    onPlayClip = viewModel::togglePlayClip
                                 )
                             }
 

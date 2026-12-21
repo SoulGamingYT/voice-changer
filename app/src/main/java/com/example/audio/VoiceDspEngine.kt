@@ -3,19 +3,20 @@ package com.example.audio
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
- * Pure Kotlin real-time-safe audio DSP processor for VoxMod.
- * Implements independent time-scaling, dual-tap Hann-windowed pitch shifting,
- * ring modulation, bitcrushing, soft-clip waveshaping, RBJ biquad EQ filters,
- * feedback echo delay, Schroeder reverb, reversal, and peak normalization.
+ * Pure Kotlin studio audio DSP processor for VoxMod.
+ *
+ * Uses WSOLA (Waveform Similarity Overlap-Add) phase-aligned time stretching
+ * combined with 4-point cubic Catmull-Rom resampling for natural, non-robotic
+ * pitch + vocal-tract formant shifting on human speech.
  */
 object VoiceDspEngine {
 
@@ -27,31 +28,43 @@ object VoiceDspEngine {
         val sr = input.sampleRate
         var data = input.samples.copyOf()
 
+        // Remove DC offset so pitch correlation & filters stay clean
+        removeDcOffset(data)
+
         // 1. Reverse playback
         if (params.reverse) {
             data.reverse()
         }
 
-        // 2. Speed / Tempo adjustment (resampling)
+        // 2. Compute natural pitch + speed targets
         val speed = params.speedFactor.coerceIn(0.5f, 2.0f)
-        if (abs(speed - 1.0f) > 0.01f) {
-            data = applySpeedChange(data, speed)
-        }
-
-        // 3. Pitch shift (independent of tempo using dual-tap Hann crossfade delay line)
         val semitones = params.pitchSemitones.coerceIn(-12f, 12f)
-        if (abs(semitones) > 0.05f) {
-            val pitchRatio = 2.0.pow(semitones / 12.0).toFloat()
-            data = applyPitchShift(data, sr, pitchRatio)
+        val pitchRatio = 2.0.pow(semitones / 12.0).toFloat()
+
+        // Total time-stretch factor needed BEFORE resampling by pitchRatio:
+        // After stretching by (pitchRatio / speed) and resampling by pitchRatio:
+        //   final pitch    = pitchRatio
+        //   final duration = input.size * (pitchRatio / speed) / pitchRatio = input.size / speed
+        val stretchFactor = (pitchRatio / speed).coerceIn(0.35f, 3.0f)
+
+        if (abs(semitones) > 0.05f || abs(speed - 1.0f) > 0.01f) {
+            // Phase-aligned WSOLA stretch preserves glottal pulse phase -> zero robotic buzz!
+            if (abs(stretchFactor - 1.0f) > 0.015f) {
+                data = wsolaTimeStretch(data, sr, stretchFactor)
+            }
+            // High-quality 4-point cubic Catmull-Rom resample shifts pitch + formants smoothly
+            if (abs(pitchRatio - 1.0f) > 0.005f) {
+                data = resampleCubic(data, pitchRatio)
+            }
         }
 
-        // 3b. Vocal-tract formant shaping (positive = brighter feminine resonance, negative = deeper chest)
+        // 3. Gentle vocal-tract warmth / brightness shaping (no harsh nasal spikes!)
         val formant = params.formantShift.coerceIn(-1f, 1f)
         if (abs(formant) > 0.02f) {
-            applyFormantShift(data, sr, formant)
+            applyVocalWarmthShape(data, sr, formant)
         }
 
-        // 4. Ring modulation (Robot / Alien metallic carrier)
+        // 4. Ring modulator (intentionally synthetic for Robot / Alien / 8-Bit)
         if (params.robotFreqHz > 0.5f && params.robotMix > 0.01f) {
             applyRingModulator(data, sr, params.robotFreqHz.coerceIn(1f, 200f), params.robotMix.coerceIn(0f, 1f))
         }
@@ -82,7 +95,7 @@ object VoiceDspEngine {
             )
         }
 
-        // 9. Schroeder Reverb (4 parallel comb filters + 2 series allpass filters)
+        // 9. Lush Schroeder Reverb (only when mix is meaningful, tuned to avoid metallic ringing)
         if (params.reverbMix > 0.01f) {
             data = applySchroederReverb(
                 input = data,
@@ -92,78 +105,198 @@ object VoiceDspEngine {
             )
         }
 
-        // 10. Soft limiter & peak normalization for consistent, punchy studio output
+        // 10. Clean soft limiter & natural peak normalization
         normalizeAndLimit(data)
 
         return AudioBuffer(data, sr)
     }
 
-    private fun applySpeedChange(input: FloatArray, speed: Float): FloatArray {
-        val outLen = max(1, (input.size / speed).roundToInt())
+    private fun removeDcOffset(data: FloatArray) {
+        if (data.isEmpty()) return
+        var sum = 0.0
+        for (s in data) sum += s
+        val mean = (sum / data.size).toFloat()
+        if (abs(mean) > 0.0005f) {
+            for (i in data.indices) data[i] -= mean
+        }
+    }
+
+    /**
+     * WSOLA (Waveform Similarity Overlap-Add) time-stretcher.
+     * Aligns each synthesis grain to the highest-correlation point in the input
+     * waveform so vocal pitch periods stay coherent — eliminating comb-filtering,
+     * phasing, and robotic artifacts when shifting male <-> female voices.
+     */
+    private fun wsolaTimeStretch(input: FloatArray, sampleRate: Int, stretchFactor: Float): FloatArray {
+        if (input.size < 512) return input.copyOf()
+
+        // ~32ms window covers 3–5 vocal pitch periods cleanly without smearing consonants
+        val winSize = (max(256, (sampleRate * 0.032f).roundToInt()) / 2) * 2
+        val hopOut = winSize / 2
+        val seekRadius = max(64, (sampleRate * 0.012f).roundToInt()) // +/-12ms glottal pitch search
+        val outLen = max(winSize, (input.size * stretchFactor).roundToInt())
+        val out = FloatArray(outLen + winSize)
+        val normBuf = FloatArray(outLen + winSize)
+
+        // Precompute Hann analysis/synthesis window
+        val window = FloatArray(winSize) { i ->
+            0.5f * (1.0f - cos(2.0 * PI * i / (winSize - 1)).toFloat())
+        }
+
+        // Seed first grain directly at index 0
+        for (i in 0 until min(winSize, input.size)) {
+            out[i] = input[i] * window[i]
+            normBuf[i] = window[i]
+        }
+
+        var prevInputStart = 0
+        var outPos = hopOut
+
+        while (outPos + winSize <= out.size) {
+            val idealInPos = (outPos / stretchFactor).roundToInt()
+            if (idealInPos >= input.size) break
+
+            // Expected natural continuation immediately after previous grain's overlap
+            val naturalPos = prevInputStart + hopOut
+
+            val bestInPos = if (naturalPos + hopOut < input.size && idealInPos + winSize < input.size) {
+                findBestOverlapOffset(
+                    input = input,
+                    refStart = naturalPos,
+                    searchCenter = idealInPos,
+                    searchRadius = seekRadius,
+                    overlapLen = hopOut
+                )
+            } else {
+                idealInPos.coerceIn(0, max(0, input.size - winSize))
+            }
+
+            val copyLen = min(winSize, input.size - bestInPos)
+            for (i in 0 until copyLen) {
+                val w = window[i]
+                out[outPos + i] += input[bestInPos + i] * w
+                normBuf[outPos + i] += w
+            }
+
+            prevInputStart = bestInPos
+            outPos += hopOut
+        }
+
+        // Normalize overlap weights to eliminate amplitude ripple
+        val result = FloatArray(outLen)
+        for (i in 0 until outLen) {
+            val denom = normBuf[i]
+            result[i] = if (denom > 0.001f) out[i] / denom else 0f
+        }
+        return result
+    }
+
+    /**
+     * Normalized cross-correlation search (sub-sampled by 2 for speed)
+     * finding the offset around [searchCenter] that matches the waveform
+     * continuity starting at [refStart].
+     */
+    private fun findBestOverlapOffset(
+        input: FloatArray,
+        refStart: Int,
+        searchCenter: Int,
+        searchRadius: Int,
+        overlapLen: Int
+    ): Int {
+        val maxStart = max(0, input.size - overlapLen - 1)
+        val minCand = (searchCenter - searchRadius).coerceIn(0, maxStart)
+        val maxCand = (searchCenter + searchRadius).coerceIn(0, maxStart)
+        if (minCand >= maxCand || refStart + overlapLen >= input.size) {
+            return searchCenter.coerceIn(0, maxStart)
+        }
+
+        var bestPos = searchCenter.coerceIn(minCand, maxCand)
+        var bestScore = -1f
+        val step = 2 // 2x decimated correlation is fast & very accurate for voice fundamental
+
+        // Precompute reference energy once
+        var refEnergy = 1e-6
+        var r = 0
+        while (r < overlapLen) {
+            val v = input[refStart + r].toDouble()
+            refEnergy += v * v
+            r += step
+        }
+
+        var cand = minCand
+        while (cand <= maxCand) {
+            var corr = 0.0
+            var candEnergy = 1e-6
+            var i = 0
+            while (i < overlapLen) {
+                val a = input[refStart + i].toDouble()
+                val b = input[cand + i].toDouble()
+                corr += a * b
+                candEnergy += b * b
+                i += step
+            }
+            val normalized = (corr / sqrt(refEnergy * candEnergy)).toFloat()
+            // Gentle bias toward ideal center prevents runaway drift on silent sections
+            val distNorm = abs(cand - searchCenter).toFloat() / max(1, searchRadius)
+            val score = normalized - distNorm * 0.04f
+            if (score > bestScore) {
+                bestScore = score
+                bestPos = cand
+            }
+            cand += step
+        }
+        return bestPos
+    }
+
+    /**
+     * 4-point Catmull-Rom cubic interpolation resampler for silky, alias-free pitch shifting.
+     */
+    private fun resampleCubic(input: FloatArray, speedRatio: Float): FloatArray {
+        if (input.size < 4) return input.copyOf()
+        val outLen = max(1, (input.size / speedRatio).roundToInt())
         val out = FloatArray(outLen)
         val last = input.size - 1
+
         for (i in 0 until outLen) {
-            val pos = i * speed
+            val pos = i * speedRatio
             val idx = pos.toInt()
-            val frac = pos - idx
-            val s0 = input[min(idx, last)]
-            val s1 = input[min(idx + 1, last)]
-            out[i] = s0 + (s1 - s0) * frac
+            val t = pos - idx
+
+            val y0 = input[(idx - 1).coerceIn(0, last)]
+            val y1 = input[idx.coerceIn(0, last)]
+            val y2 = input[(idx + 1).coerceIn(0, last)]
+            val y3 = input[(idx + 2).coerceIn(0, last)]
+
+            val a0 = -0.5f * y0 + 1.5f * y1 - 1.5f * y2 + 0.5f * y3
+            val a1 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3
+            val a2 = -0.5f * y0 + 0.5f * y2
+            val a3 = y1
+
+            out[i] = ((a0 * t + a1) * t + a2) * t + a3
         }
         return out
     }
 
     /**
-     * Dual-tap modulated circular-buffer pitch shifter with raised-cosine crossfade.
-     * Preserves duration while smoothly shifting pitch up or down up to +/-12 semitones.
+     * Subtle, natural studio EQ shaping for feminine/masculine vocal warmth.
+     * Avoids harsh narrow boosts or metallic treble spikes.
      */
-    private fun applyPitchShift(input: FloatArray, sampleRate: Int, pitchRatio: Float): FloatArray {
-        val windowSize = max(512, (sampleRate * 0.048f).roundToInt()) // ~48ms smooth grain
-        val bufferSize = windowSize * 2
-        val delayBuf = FloatArray(bufferSize)
-        val out = FloatArray(input.size)
-
-        val delta = 1.0f - pitchRatio // rate at which delay changes per sample
-        var writeIdx = 0
-        var phase = 0.0f // 0..1 sawtooth phase for read tap A
-
-        for (i in input.indices) {
-            delayBuf[writeIdx] = input[i]
-
-            // Advance phase in [0, 1)
-            phase += delta / windowSize.toFloat()
-            if (phase >= 1.0f) phase -= floor(phase)
-            if (phase < 0.0f) phase += 1.0f - floor(phase)
-
-            // Two taps 180 degrees out of phase
-            val phaseB = (phase + 0.5f).let { if (it >= 1.0f) it - 1.0f else it }
-
-            val delayA = phase * windowSize
-            val delayB = phaseB * windowSize
-
-            val sampleA = readCircularLinear(delayBuf, writeIdx, delayA, bufferSize)
-            val sampleB = readCircularLinear(delayBuf, writeIdx, delayB, bufferSize)
-
-            // Smooth raised-cosine (Hann) crossfade window ensures zero clicks at wrap
-            val weightA = 0.5f * (1.0f - cos(2.0 * PI * phase).toFloat())
-            val weightB = 1.0f - weightA
-
-            out[i] = sampleA * weightA + sampleB * weightB
-
-            writeIdx++
-            if (writeIdx >= bufferSize) writeIdx = 0
+    private fun applyVocalWarmthShape(data: FloatArray, sampleRate: Int, shift: Float) {
+        if (shift > 0f) {
+            // Gently trim sub-bass rumble & slight low-chest mud without thinning the voice
+            biquadHighPass(data, sampleRate, 95f + shift * 55f, 0.65f)
+            biquadPeak(data, sampleRate, 260f, 0.8f, -2.2f * shift)
+            // Smooth natural warmth & presence lift (wide gentle Q so zero nasal honk!)
+            biquadPeak(data, sampleRate, 1850f + shift * 350f, 0.65f, 2.1f * shift)
+            // Gentle de-harshing roll-off above ~7.8 kHz removes digital hiss/sibilance
+            biquadLowPass(data, sampleRate, 8200f - shift * 600f, 0.65f)
+        } else {
+            val depth = -shift
+            // Warm chest fullness & gentle softening for deeper male / narrator voices
+            biquadPeak(data, sampleRate, 165f, 0.75f, 4.2f * depth)
+            biquadPeak(data, sampleRate, 3000f, 0.75f, -2.8f * depth)
+            biquadLowPass(data, sampleRate, 6200f - depth * 1800f, 0.65f)
         }
-        return out
-    }
-
-    private fun readCircularLinear(buf: FloatArray, writeIdx: Int, delay: Float, size: Int): Float {
-        var readPos = writeIdx - delay
-        while (readPos < 0f) readPos += size
-        while (readPos >= size) readPos -= size
-        val idx0 = readPos.toInt()
-        val idx1 = if (idx0 + 1 >= size) 0 else idx0 + 1
-        val frac = readPos - idx0
-        return buf[idx0] + (buf[idx1] - buf[idx0]) * frac
     }
 
     private fun applyRingModulator(data: FloatArray, sampleRate: Int, freqHz: Float, mix: Float) {
@@ -171,14 +304,12 @@ object VoiceDspEngine {
         val twoPiFOverSr = (2.0 * PI * freqHz) / sampleRate
         for (i in data.indices) {
             val carrier = sin(i * twoPiFOverSr).toFloat()
-            // Subtle mix of classic ring mod + harmonic rectified shimmer
             val mod = data[i] * carrier
             data[i] = data[i] * dry + mod * mix * 1.35f
         }
     }
 
     private fun applyBitcrush(data: FloatArray, amount: Float) {
-        // Reduce bit depth smoothly from 14-bit down to ~3.5-bit and hold samples
         val levels = 2.0.pow(12.0 - amount * 8.5).toFloat().coerceAtLeast(6f)
         val holdFactor = (1 + (amount * 7f).roundToInt()).coerceAtLeast(1)
         var held = 0f
@@ -201,45 +332,25 @@ object VoiceDspEngine {
         }
     }
 
-    private fun applyFormantShift(data: FloatArray, sampleRate: Int, shift: Float) {
-        if (shift > 0f) {
-            // Trim lower chest boominess so pitched-up voice sounds naturally feminine instead of heavy
-            val hpCutoff = 110f + shift * 145f
-            biquadHighPass(data, sampleRate, hpCutoff, 0.707f)
-            // Softly attenuate 220 Hz chest resonance
-            biquadPeak(data, sampleRate, 220f, 1.0f, -4.5f * shift)
-            // Lift F2/F3 vocal tract presence region (2.3–3.2 kHz) and silky air band (~5.4 kHz)
-            biquadPeak(data, sampleRate, 2450f + shift * 550f, 1.15f, 5.2f * shift)
-            biquadPeak(data, sampleRate, 5200f, 0.85f, 3.6f * shift)
-        } else {
-            val depth = -shift
-            // Boost warm chest resonance and soften sibilance for deeper masculine character
-            biquadPeak(data, sampleRate, 170f, 0.9f, 5.8f * depth)
-            biquadPeak(data, sampleRate, 2900f, 1.0f, -4.2f * depth)
-            biquadLowPass(data, sampleRate, 5800f - depth * 2200f, 0.707f)
-        }
-    }
-
     private fun applyToneFilter(data: FloatArray, sampleRate: Int, mode: ToneFilterMode) {
         when (mode) {
             ToneFilterMode.NONE -> return
             ToneFilterMode.RADIO -> {
-                // Highpass ~420 Hz + Lowpass ~2900 Hz for authentic AM broadcast character
                 biquadHighPass(data, sampleRate, 420f, 0.85f)
                 biquadLowPass(data, sampleRate, 2900f, 0.9f)
-                biquadPeak(data, sampleRate, 1350f, 1.4f, 4.5f)
+                biquadPeak(data, sampleRate, 1350f, 1.4f, 4.0f)
             }
             ToneFilterMode.TELEPHONE -> {
                 biquadHighPass(data, sampleRate, 560f, 0.75f)
                 biquadLowPass(data, sampleRate, 2600f, 0.8f)
             }
             ToneFilterMode.DEEP_WARM -> {
-                biquadPeak(data, sampleRate, 180f, 0.8f, 6.0f)
-                biquadLowPass(data, sampleRate, 3200f, 0.707f)
+                biquadPeak(data, sampleRate, 180f, 0.75f, 4.8f)
+                biquadLowPass(data, sampleRate, 3600f, 0.707f)
             }
             ToneFilterMode.BRIGHT -> {
-                biquadHighPass(data, sampleRate, 140f, 0.707f)
-                biquadPeak(data, sampleRate, 3600f, 0.9f, 5.5f)
+                biquadHighPass(data, sampleRate, 130f, 0.65f)
+                biquadPeak(data, sampleRate, 3200f, 0.65f, 2.8f)
             }
         }
     }
@@ -318,7 +429,6 @@ object VoiceDspEngine {
         mix: Float
     ): FloatArray {
         val delaySamples = max(64, ((delayMs / 1000f) * sampleRate).roundToInt())
-        // Add a modest tail so echoes ring out cleanly without cutting off
         val tailSamples = min(sampleRate * 2, (delaySamples * (1f + feedback * 2.2f)).roundToInt())
         val out = FloatArray(input.size + tailSamples)
         val delayLine = FloatArray(delaySamples)
@@ -329,7 +439,6 @@ object VoiceDspEngine {
             val x = if (i < input.size) input[i] else 0f
             val delayed = delayLine[idx]
             out[i] = x * dry + delayed * mix
-            // Subtle damping on echo feedback for warm natural repeats
             delayLine[idx] = (x + delayed * feedback * 0.92f).coerceIn(-1.5f, 1.5f)
             idx++
             if (idx >= delaySamples) idx = 0
@@ -344,34 +453,34 @@ object VoiceDspEngine {
         mix: Float
     ): FloatArray {
         val scale = sampleRate / 22050f
-        // Prime-ish delay lengths in samples scaled to actual sample rate
+        // Longer mutually-prime delay lengths avoid hollow metallic comb ringing on speech
         val combDelays = intArrayOf(
-            max(100, (779 * scale).roundToInt()),
-            max(120, (937 * scale).roundToInt()),
-            max(140, (1129 * scale).roundToInt()),
-            max(160, (1301 * scale).roundToInt())
+            max(160, (1129 * scale).roundToInt()),
+            max(190, (1301 * scale).roundToInt()),
+            max(220, (1487 * scale).roundToInt()),
+            max(250, (1693 * scale).roundToInt())
         )
         val combGains = FloatArray(combDelays.size) { i ->
-            (0.66f + roomSize * 0.24f - i * 0.015f).coerceIn(0.4f, 0.91f)
+            (0.60f + roomSize * 0.25f - i * 0.015f).coerceIn(0.35f, 0.88f)
         }
         val allpassDelays = intArrayOf(
-            max(40, (173 * scale).roundToInt()),
-            max(50, (251 * scale).roundToInt())
+            max(50, (227 * scale).roundToInt()),
+            max(65, (347 * scale).roundToInt())
         )
 
-        val tailSamples = min(sampleRate * 2, (sampleRate * (0.4f + roomSize * 1.1f)).roundToInt())
+        val tailSamples = min(sampleRate * 2, (sampleRate * (0.35f + roomSize * 1.0f)).roundToInt())
         val out = FloatArray(input.size + tailSamples)
 
         val combBufs = Array(combDelays.size) { FloatArray(combDelays[it]) }
         val combIdx = IntArray(combDelays.size)
-        val combLp = FloatArray(combDelays.size) // damping lowpass state
+        val combLp = FloatArray(combDelays.size)
 
         val apBufs = Array(allpassDelays.size) { FloatArray(allpassDelays[it]) }
         val apIdx = IntArray(allpassDelays.size)
 
-        val damp = 0.28f
+        val damp = 0.42f // warmer damping eliminates shiny metallic tail
         val apGain = 0.5f
-        val dry = 1f - mix * 0.45f
+        val dry = 1f - mix * 0.35f
 
         for (i in out.indices) {
             val x = if (i < input.size) input[i] else 0f
@@ -386,7 +495,7 @@ object VoiceDspEngine {
                 combIdx[c] = if (p + 1 >= buf.size) 0 else p + 1
                 wetSum += y
             }
-            var wet = wetSum * 0.28f
+            var wet = wetSum * 0.26f
 
             for (a in apBufs.indices) {
                 val buf = apBufs[a]
@@ -409,13 +518,11 @@ object VoiceDspEngine {
             val a = abs(s)
             if (a > maxAmp) maxAmp = a
         }
-        // Only boost gently if quiet, always bring down peaks > 0.92f
-        val target = if (maxAmp > 0.92f) 0.92f else if (maxAmp < 0.55f && maxAmp > 0.02f) 0.85f else 0.90f
-        val gain = (target / maxAmp).coerceAtMost(4.0f)
+        val target = if (maxAmp > 0.90f) 0.90f else if (maxAmp < 0.55f && maxAmp > 0.02f) 0.85f else 0.88f
+        val gain = (target / maxAmp).coerceAtMost(3.5f)
         for (i in data.indices) {
             val v = data[i] * gain
-            // Soft knee limiter avoids hard clipping
-            data[i] = if (abs(v) > 0.88f) tanh(v.toDouble()).toFloat() else v
+            data[i] = if (abs(v) > 0.86f) tanh(v.toDouble()).toFloat() else v
         }
     }
 }

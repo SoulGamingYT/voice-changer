@@ -129,11 +129,12 @@ object VoicePresets {
             icon = VoxIcons.RecordVoiceOver,
             accentHex = 0xFFF472B6,
             params = VoiceEffectParams(
-                pitchSemitones = 4.8f,
+                pitchSemitones = 4.2f,
                 speedFactor = 1.0f,
-                formantShift = 0.68f,
-                reverbMix = 0.08f,
-                reverbRoomSize = 0.32f
+                formantShift = 0.25f,
+                toneFilter = ToneFilterMode.NONE,
+                reverbMix = 0f,
+                distortionDrive = 0f
             )
         ),
         VoicePreset(
@@ -144,12 +145,12 @@ object VoicePresets {
             icon = VoxIcons.Face3,
             accentHex = 0xFFFB7185,
             params = VoiceEffectParams(
-                pitchSemitones = 6.5f,
-                speedFactor = 1.02f,
-                formantShift = 0.88f,
-                toneFilter = ToneFilterMode.BRIGHT,
-                reverbMix = 0.14f,
-                reverbRoomSize = 0.38f
+                pitchSemitones = 5.6f,
+                speedFactor = 1.0f,
+                formantShift = 0.35f,
+                toneFilter = ToneFilterMode.NONE,
+                reverbMix = 0f,
+                distortionDrive = 0f
             )
         ),
         VoicePreset(
@@ -160,15 +161,14 @@ object VoicePresets {
             icon = VoxIcons.MusicNote,
             accentHex = 0xFFC084FC,
             params = VoiceEffectParams(
-                pitchSemitones = 7.4f,
+                pitchSemitones = 6.5f,
                 speedFactor = 1.0f,
-                formantShift = 0.78f,
-                toneFilter = ToneFilterMode.BRIGHT,
-                reverbMix = 0.30f,
-                reverbRoomSize = 0.62f,
-                echoMix = 0.10f,
-                echoDelayMs = 180f,
-                echoFeedback = 0.28f
+                formantShift = 0.32f,
+                toneFilter = ToneFilterMode.NONE,
+                reverbMix = 0.14f,
+                reverbRoomSize = 0.56f,
+                echoMix = 0f,
+                distortionDrive = 0f
             )
         ),
         VoicePreset(
@@ -179,12 +179,12 @@ object VoicePresets {
             icon = VoxIcons.Mic,
             accentHex = 0xFFFB923C,
             params = VoiceEffectParams(
-                pitchSemitones = 3.2f,
-                speedFactor = 0.99f,
-                formantShift = 0.48f,
-                distortionDrive = 0.06f,
-                reverbMix = 0.10f,
-                reverbRoomSize = 0.30f
+                pitchSemitones = 2.8f,
+                speedFactor = 1.0f,
+                formantShift = 0.18f,
+                toneFilter = ToneFilterMode.NONE,
+                reverbMix = 0f,
+                distortionDrive = 0f
             )
         ),
         VoicePreset(

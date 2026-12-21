@@ -22,17 +22,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
+import com.example.ui.components.VoxIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -189,7 +185,7 @@ fun LibraryScreen(
                                     .height(48.dp)
                                     .testTag("empty_open_studio_button")
                             ) {
-                                Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(VoxIcons.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.library_empty_cta))
                             }
@@ -372,7 +368,7 @@ private fun ClipLibraryCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            imageVector = if (isPlaying) VoxIcons.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = stringResource(R.string.cd_play_pause),
                             tint = if (isPlaying) InkOnAccent else accent,
                             modifier = Modifier.size(24.dp)
@@ -435,7 +431,7 @@ private fun ClipLibraryCard(
                     ) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_remix)) },
-                            leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, contentDescription = null) },
+                            leadingIcon = { Icon(VoxIcons.AutoFixHigh, contentDescription = null) },
                             onClick = {
                                 menuExpanded = false
                                 onRemix()
@@ -451,7 +447,7 @@ private fun ClipLibraryCard(
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_export)) },
-                            leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
+                            leadingIcon = { Icon(VoxIcons.Download, contentDescription = null) },
                             onClick = {
                                 menuExpanded = false
                                 onExport()
@@ -468,7 +464,7 @@ private fun ClipLibraryCard(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_delete), color = SignalCoral) },
                             leadingIcon = {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = SignalCoral)
+                                Icon(VoxIcons.DeleteOutline, contentDescription = null, tint = SignalCoral)
                             },
                             onClick = {
                                 menuExpanded = false

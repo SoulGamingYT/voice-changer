@@ -22,9 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.Tune
+import com.example.ui.components.VoxIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -125,7 +123,7 @@ fun EffectsScreen(
                             .testTag("audition_effect_button")
                     ) {
                         Icon(
-                            imageVector = if (isAuditioning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                            imageVector = if (isAuditioning) VoxIcons.Stop else Icons.Rounded.PlayArrow,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -215,7 +213,7 @@ fun EffectsScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Tune,
+                                    imageVector = VoxIcons.Tune,
                                     contentDescription = null,
                                     tint = accent,
                                     modifier = Modifier.size(18.dp)
@@ -233,7 +231,7 @@ fun EffectsScreen(
                                 modifier = Modifier.testTag("reset_params_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.RestartAlt,
+                                    imageVector = VoxIcons.RestartAlt,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp)
                                 )

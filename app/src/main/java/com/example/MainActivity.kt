@@ -28,15 +28,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.Podcasts
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Podcasts
-import androidx.compose.material.icons.rounded.Tune
+import com.example.ui.components.VoxIcons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -117,29 +109,29 @@ private val navItems = listOf(
     NavItem(
         destination = VoxDestination.STUDIO,
         labelRes = R.string.nav_studio,
-        selectedIcon = Icons.Rounded.GraphicEq,
-        unselectedIcon = Icons.Outlined.GraphicEq,
+        selectedIcon = VoxIcons.GraphicEq,
+        unselectedIcon = VoxIcons.GraphicEq,
         testTag = "nav_studio"
     ),
     NavItem(
         destination = VoxDestination.LIVE,
         labelRes = R.string.nav_live,
-        selectedIcon = Icons.Rounded.Podcasts,
-        unselectedIcon = Icons.Outlined.Podcasts,
+        selectedIcon = VoxIcons.Podcasts,
+        unselectedIcon = VoxIcons.Podcasts,
         testTag = "nav_live"
     ),
     NavItem(
         destination = VoxDestination.EFFECTS,
         labelRes = R.string.nav_effects,
-        selectedIcon = Icons.Rounded.Tune,
-        unselectedIcon = Icons.Outlined.Tune,
+        selectedIcon = VoxIcons.Tune,
+        unselectedIcon = VoxIcons.Tune,
         testTag = "nav_effects"
     ),
     NavItem(
         destination = VoxDestination.LIBRARY,
         labelRes = R.string.nav_library,
-        selectedIcon = Icons.Rounded.LibraryMusic,
-        unselectedIcon = Icons.Outlined.LibraryMusic,
+        selectedIcon = VoxIcons.LibraryMusic,
+        unselectedIcon = VoxIcons.LibraryMusic,
         testTag = "nav_library"
     )
 )

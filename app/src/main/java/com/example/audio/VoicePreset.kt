@@ -1,22 +1,6 @@
 package com.example.audio
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CellTower
-import androidx.compose.material.icons.rounded.Church
-import androidx.compose.material.icons.rounded.Face3
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Hearing
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Pets
-import androidx.compose.material.icons.rounded.Psychology
-import androidx.compose.material.icons.rounded.RecordVoiceOver
-import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.SmartToy
-import androidx.compose.material.icons.rounded.SpatialAudioOff
-import androidx.compose.material.icons.rounded.Waves
+import com.example.ui.components.VoxIcons
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.json.JSONObject
@@ -130,7 +114,7 @@ object VoicePresets {
         name = "Natural",
         subtitle = "Clean studio pass",
         category = PresetCategory.CHARACTER,
-        icon = Icons.Rounded.GraphicEq,
+        icon = VoxIcons.GraphicEq,
         accentHex = 0xFF00E5C3,
         params = VoiceEffectParams()
     )
@@ -142,7 +126,7 @@ object VoicePresets {
             name = "Woman",
             subtitle = "Natural warm female",
             category = PresetCategory.FEMALE,
-            icon = Icons.Rounded.RecordVoiceOver,
+            icon = VoxIcons.RecordVoiceOver,
             accentHex = 0xFFF472B6,
             params = VoiceEffectParams(
                 pitchSemitones = 4.8f,
@@ -157,7 +141,7 @@ object VoicePresets {
             name = "Soft Girl",
             subtitle = "Airy youthful tone",
             category = PresetCategory.FEMALE,
-            icon = Icons.Rounded.Face3,
+            icon = VoxIcons.Face3,
             accentHex = 0xFFFB7185,
             params = VoiceEffectParams(
                 pitchSemitones = 6.5f,
@@ -173,7 +157,7 @@ object VoicePresets {
             name = "Soprano",
             subtitle = "Bright singing shimmer",
             category = PresetCategory.FEMALE,
-            icon = Icons.Rounded.MusicNote,
+            icon = VoxIcons.MusicNote,
             accentHex = 0xFFC084FC,
             params = VoiceEffectParams(
                 pitchSemitones = 7.4f,
@@ -192,7 +176,7 @@ object VoicePresets {
             name = "Alto Host",
             subtitle = "Warm smooth female",
             category = PresetCategory.FEMALE,
-            icon = Icons.Rounded.Mic,
+            icon = VoxIcons.Mic,
             accentHex = 0xFFFB923C,
             params = VoiceEffectParams(
                 pitchSemitones = 3.2f,
@@ -208,7 +192,7 @@ object VoicePresets {
             name = "Robot",
             subtitle = "Metallic vocoder mod",
             category = PresetCategory.SCI_FI,
-            icon = Icons.Rounded.SmartToy,
+            icon = VoxIcons.SmartToy,
             accentHex = 0xFF38BDF8,
             params = VoiceEffectParams(
                 pitchSemitones = -1.5f,
@@ -227,7 +211,7 @@ object VoicePresets {
             name = "Chipmunk",
             subtitle = "High playful pitch",
             category = PresetCategory.CHARACTER,
-            icon = Icons.Rounded.Pets,
+            icon = VoxIcons.Pets,
             accentHex = 0xFFFFB020,
             params = VoiceEffectParams(
                 pitchSemitones = 8.5f,
@@ -240,7 +224,7 @@ object VoicePresets {
             name = "Deep Bass",
             subtitle = "Trailer narrator tone",
             category = PresetCategory.CHARACTER,
-            icon = Icons.Rounded.Hearing,
+            icon = VoxIcons.Hearing,
             accentHex = 0xFFFB7185,
             params = VoiceEffectParams(
                 pitchSemitones = -6.5f,
@@ -256,7 +240,7 @@ object VoicePresets {
             name = "Alien",
             subtitle = "Warped cosmic shift",
             category = PresetCategory.SCI_FI,
-            icon = Icons.Rounded.Psychology,
+            icon = VoxIcons.Psychology,
             accentHex = 0xFFA78BFA,
             params = VoiceEffectParams(
                 pitchSemitones = 3.5f,
@@ -275,7 +259,7 @@ object VoicePresets {
             name = "Cave Echo",
             subtitle = "Deep cavern repeats",
             category = PresetCategory.SPACE,
-            icon = Icons.Rounded.Waves,
+            icon = VoxIcons.Waves,
             accentHex = 0xFF2DD4BF,
             params = VoiceEffectParams(
                 pitchSemitones = -1.0f,
@@ -291,7 +275,7 @@ object VoicePresets {
             name = "Radio",
             subtitle = "Vintage AM broadcast",
             category = PresetCategory.CREATIVE,
-            icon = Icons.Rounded.CellTower,
+            icon = VoxIcons.CellTower,
             accentHex = 0xFFF59E0B,
             params = VoiceEffectParams(
                 toneFilter = ToneFilterMode.RADIO,
@@ -304,7 +288,7 @@ object VoicePresets {
             name = "Monster",
             subtitle = "Heavy growl overdrive",
             category = PresetCategory.CHARACTER,
-            icon = Icons.Rounded.SpatialAudioOff,
+            icon = VoxIcons.SpatialAudioOff,
             accentHex = 0xFFFF4D5E,
             params = VoiceEffectParams(
                 pitchSemitones = -9.5f,
@@ -322,7 +306,7 @@ object VoicePresets {
             name = "Helium",
             subtitle = "Tiny airy squeak",
             category = PresetCategory.CHARACTER,
-            icon = Icons.Rounded.AutoAwesome,
+            icon = VoxIcons.AutoAwesome,
             accentHex = 0xFF34D399,
             params = VoiceEffectParams(
                 pitchSemitones = 11.5f,
@@ -335,7 +319,7 @@ object VoicePresets {
             name = "Cathedral",
             subtitle = "Vast soaring hall",
             category = PresetCategory.SPACE,
-            icon = Icons.Rounded.Church,
+            icon = VoxIcons.Church,
             accentHex = 0xFF60A5FA,
             params = VoiceEffectParams(
                 reverbMix = 0.74f,
@@ -350,7 +334,7 @@ object VoicePresets {
             name = "8-Bit",
             subtitle = "Retro arcade crush",
             category = PresetCategory.SCI_FI,
-            icon = Icons.Rounded.Memory,
+            icon = VoxIcons.Memory,
             accentHex = 0xFFE879F9,
             params = VoiceEffectParams(
                 bitcrushAmount = 0.72f,
@@ -365,7 +349,7 @@ object VoicePresets {
             name = "Reverse",
             subtitle = "Backwards tape spin",
             category = PresetCategory.CREATIVE,
-            icon = Icons.Rounded.Replay,
+            icon = VoxIcons.Replay,
             accentHex = 0xFFFB923C,
             params = VoiceEffectParams(
                 reverse = true,

@@ -25,17 +25,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MicOff
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.UploadFile
+import com.example.ui.components.VoxIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -163,7 +155,7 @@ fun StudioScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Rounded.GraphicEq,
+                            imageVector = VoxIcons.GraphicEq,
                             contentDescription = null,
                             tint = accent,
                             modifier = Modifier.size(22.dp)
@@ -207,7 +199,7 @@ fun StudioScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.MicOff,
+                            imageVector = VoxIcons.MicOff,
                             contentDescription = null,
                             tint = SignalCoral,
                             modifier = Modifier.size(24.dp)
@@ -368,7 +360,7 @@ fun StudioScreen(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
-                                            imageVector = if (isStudioPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                            imageVector = if (isStudioPlaying) VoxIcons.Pause else Icons.Rounded.PlayArrow,
                                             contentDescription = stringResource(R.string.cd_play_pause),
                                             tint = InkOnAccent,
                                             modifier = Modifier.size(26.dp)
@@ -414,7 +406,7 @@ fun StudioScreen(
                                     modifier = Modifier.testTag("studio_loop_button")
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Repeat,
+                                        imageVector = VoxIcons.Repeat,
                                         contentDescription = stringResource(R.string.studio_loop),
                                         tint = if (playback.loop) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(22.dp)
@@ -435,7 +427,7 @@ fun StudioScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 DeckRoundAction(
-                    icon = Icons.Rounded.UploadFile,
+                    icon = VoxIcons.UploadFile,
                     label = stringResource(R.string.studio_import_audio),
                     enabled = !telemetry.isRecording && !uiState.isImporting,
                     onClick = onImportClick,
@@ -462,7 +454,7 @@ fun StudioScreen(
                 }
 
                 DeckRoundAction(
-                    icon = Icons.Rounded.Tune,
+                    icon = VoxIcons.Tune,
                     label = stringResource(R.string.studio_tune),
                     enabled = !telemetry.isRecording,
                     onClick = onOpenTune,
@@ -493,7 +485,7 @@ fun StudioScreen(
                             .height(48.dp)
                             .testTag("save_clip_button")
                     ) {
-                        Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(VoxIcons.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.studio_save_clip), maxLines = 1)
                     }
@@ -533,7 +525,7 @@ fun StudioScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Rounded.Download,
+                                VoxIcons.Download,
                                 contentDescription = stringResource(R.string.studio_export_clip),
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
@@ -552,7 +544,7 @@ fun StudioScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Rounded.DeleteOutline,
+                                VoxIcons.DeleteOutline,
                                 contentDescription = stringResource(R.string.cd_discard_take),
                                 tint = SignalCoral,
                                 modifier = Modifier.size(20.dp)

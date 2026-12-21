@@ -31,15 +31,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MicOff
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.Stop
+import com.example.ui.components.VoxIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -174,7 +168,7 @@ fun LiveScreen(
                     ) {
                         LiveModeTab(
                             label = stringResource(R.string.live_mode_game),
-                            icon = Icons.Rounded.SportsEsports,
+                            icon = VoxIcons.SportsEsports,
                             selected = liveState.mode == LiveMode.IN_GAME,
                             accent = accent,
                             onClick = { onSelectMode(LiveMode.IN_GAME) },
@@ -269,7 +263,7 @@ fun LiveScreen(
                                         .background(powerColor)
                                 ) {
                                     Icon(
-                                        imageVector = if (liveState.isLiveRunning) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                                        imageVector = if (liveState.isLiveRunning) VoxIcons.Stop else VoxIcons.Mic,
                                         contentDescription = stringResource(
                                             if (liveState.isLiveRunning) R.string.live_stop else R.string.live_start
                                         ),
@@ -324,7 +318,7 @@ fun LiveScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Headphones,
+                                imageVector = VoxIcons.Headphones,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
@@ -398,7 +392,7 @@ fun LiveScreen(
                                     .background(accent.copy(alpha = 0.16f))
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Layers,
+                                    imageVector = VoxIcons.Layers,
                                     contentDescription = null,
                                     tint = accent,
                                     modifier = Modifier.size(22.dp)
@@ -450,7 +444,7 @@ fun LiveScreen(
                                     .testTag("toggle_overlay_button")
                             ) {
                                 Icon(
-                                    imageVector = if (liveState.isOverlayShowing) Icons.Rounded.Close else Icons.Rounded.Layers,
+                                    imageVector = if (liveState.isOverlayShowing) Icons.Rounded.Close else VoxIcons.Layers,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -538,7 +532,7 @@ fun LiveScreen(
                             modifier = Modifier.padding(14.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.MicOff,
+                                imageVector = VoxIcons.MicOff,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
@@ -580,7 +574,7 @@ fun LiveScreen(
                                             .background(if (isPlaying) clipAccent else clipAccent.copy(alpha = 0.16f))
                                     ) {
                                         Icon(
-                                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                            imageVector = if (isPlaying) VoxIcons.Pause else Icons.Rounded.PlayArrow,
                                             contentDescription = stringResource(R.string.cd_play_pause),
                                             tint = if (isPlaying) InkOnAccent else clipAccent,
                                             modifier = Modifier.size(18.dp)

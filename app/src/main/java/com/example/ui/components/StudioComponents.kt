@@ -29,9 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -336,7 +333,7 @@ fun RecordHardwareButton(
                     .background(buttonColor)
             ) {
                 Icon(
-                    imageVector = if (isRecording) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                    imageVector = if (isRecording) VoxIcons.Stop else VoxIcons.Mic,
                     contentDescription = stringResource(
                         if (isRecording) R.string.cd_stop_recording else R.string.cd_record_button
                     ),
